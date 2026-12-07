@@ -1,0 +1,27 @@
+name: sync-upstream
+
+# 把 fork 的 main 快进同步到上游 zai-org/ZCode 的 main（纯镜像，main 不放任何自有提交）。
+# 本 workflow 自身放在默认分支 ci 上（定时任务只在默认分支运行）。
+# GitHub 不会在上游推送时通知 fork，用每小时轮询 + 手动触发。
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fast-forward fork main to zai-org/ZCode main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh repo sync "$GITHUB_REPOSITORY" --source zai-org/ZCode --branch main
