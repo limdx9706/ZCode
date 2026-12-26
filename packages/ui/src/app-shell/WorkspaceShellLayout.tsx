@@ -342,6 +342,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   webRemoteControlWorkspaceSwitcher,
   initialSidebarFileTreeOpen,
   initialWebRemoteControlMobileNavigationIntent,
+  renderCommandCenter,
   webRemoteControlTerminalTransportState,
   allowRemoteWorkspace = true,
   workspaceAbsPath,
@@ -2428,6 +2429,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
         isSidePaneOpen={isSidePaneOpen}
         onCloseSidePane={isSidePaneOpen ? handleToggleSidePane : undefined}
         renderTaskHome={renderWorkspaceSidebar}
+        renderCommandCenter={renderCommandCenter}
         switcher={webRemoteControlWorkspaceSwitcher}
         renderChatHeader={() =>
           shouldRenderWorkspaceHeader ? (

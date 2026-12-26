@@ -56,6 +56,11 @@ function resolveInitialWebRemoteControlMobilePage(
   return "home";
 }
 
+export interface MobileTaskNavigation {
+  navigateToChat(): void;
+  setSwitching(switching: boolean): void;
+}
+
 export function WebRemoteControlMobileShell({
   children,
   isMobileViewport = true,
@@ -69,6 +74,7 @@ export function WebRemoteControlMobileShell({
   isSidePaneOpen = false,
   onCloseSidePane,
   renderTaskHome,
+  renderCommandCenter,
   renderChatHeader,
   sidePaneContent,
   switcher,
@@ -84,10 +90,8 @@ export function WebRemoteControlMobileShell({
   initialNavigationIntent?: WebRemoteControlMobileNavigationIntent;
   isSidePaneOpen?: boolean;
   onCloseSidePane?: () => void;
-  renderTaskHome: (options: {
-    navigateToChat(): void;
-    setSwitching(switching: boolean): void;
-  }) => ReactNode;
+  renderTaskHome: (options: MobileTaskNavigation) => ReactNode;
+  renderCommandCenter?: (options: MobileTaskNavigation) => ReactNode;
   renderChatHeader: (options: { onBackHome: () => void }) => ReactNode;
   chatContent: ReactNode;
   chatOverlay?: ReactNode;
@@ -145,8 +149,10 @@ export function WebRemoteControlMobileShell({
   // Bugfix: 移动端聊天/侧栏都是 flex 子树，默认 min-width:auto 会按长消息的
   // min-content 宽度撑开抽屉；窄屏随后从左侧裁掉正文。沿整条宽度链显式允许收缩，
   // 让 subagent 输出、进程面板和正文在抽屉内换行。
+  const navigation = { navigateToChat, setSwitching: setSwitchingWorkspace };
   return (
     <>
+      {renderCommandCenter?.(navigation)}
       <WebRemoteControlTaskViewReporter
         enabled={
           taskViewEnabled &&
@@ -162,7 +168,7 @@ export function WebRemoteControlMobileShell({
         <div className="relative flex h-full min-h-0 min-w-0 flex-col bg-background">
           {currentPage === "home" ? (
             <section className="flex h-full min-h-0 min-w-0 flex-col" data-mobile-page="home">
-              {renderTaskHome({ navigateToChat, setSwitching: setSwitchingWorkspace })}
+              {renderTaskHome(navigation)}
             </section>
           ) : (
             <section

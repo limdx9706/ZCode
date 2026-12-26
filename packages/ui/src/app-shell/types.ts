@@ -215,6 +215,9 @@ export interface GitChangeSummary {
 export type WorkspaceMainView = "chat" | "automations" | "plugin-store";
 
 export interface WorkspaceShellLayoutProps extends Omit<AppProps, "baseFeedbackService"> {
+  renderCommandCenter?: (
+    navigation: import("@/WebRemoteControlMobileShell.js").MobileTaskNavigation,
+  ) => import("react").ReactNode;
   workspaceReadOnlyReason?: string;
   workspaceMainView: WorkspaceMainView;
   pluginStoreOpenVersion: number;

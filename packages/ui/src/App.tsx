@@ -43,6 +43,9 @@ import {
   type StartExtensionDraft,
 } from "@/extension-slots/index.js";
 import { CommandCenterDialog } from "@/command-center/CommandCenterDialog.js";
+import type { MobileTaskNavigation } from "@/WebRemoteControlMobileShell.js";
+import { openWebRemoteControlTask } from "@/hooks/useWebRemoteControlTaskOpen.js";
+import { toast } from "@/components/ui/toast.js";
 import { FeedbackHost } from "@/feedback/FeedbackHost.js";
 import { useFeedbackStore } from "@/feedback/feedbackStore.js";
 import {
@@ -1276,21 +1279,52 @@ export function App({
     [activeTaskCwd, gitState, openStatusGitChange],
   );
 
+  const renderCommandCenter = (mobile?: MobileTaskNavigation) => (
+    <CommandCenterDialog
+      open={isQuickPickOpen}
+      defaultScope={webRemoteControlWorkspaceSwitcher ? "conversations" : "all"}
+      commands={quickPickCommands}
+      workspaceAbsPath={workspaceAbsPath}
+      workspaceIdentity={workspaceIdentity}
+      activeTaskId={activeTaskId}
+      activeTaskChangeSummary={activeTaskChangeSummary}
+      workspaceTabs={commandCenterWorkspaceTabs}
+      onOpenChange={setIsQuickPickOpen}
+      onSelectTask={(task) => {
+        if (!mobile || !webRemoteControlWorkspaceSwitcher) {
+          handleSelectTask(task.workspacePath, task.taskId, task.workspaceIdentity);
+          return;
+        }
+        void openWebRemoteControlTask({
+          switcher: webRemoteControlWorkspaceSwitcher,
+          activeWorkspacePath: workspaceAbsPath,
+          activeWorkspaceIdentity: workspaceIdentity,
+          activeTaskId,
+          task: {
+            ...task,
+            workspaceLabel: task.workspacePath,
+            workspaceKind: task.workspaceIdentity ? "remote" : "local",
+          },
+          markTaskReadOnOpen: true,
+          mobileNavigationIntent: "chat",
+          onSelectTask: handleSelectTask,
+          onTaskOpen: ({ crossWorkspace }) => {
+            if (!crossWorkspace) mobile.navigateToChat();
+          },
+          onSwitchingChange: mobile.setSwitching,
+          setError: (message) => {
+            if (message) toast(message);
+          },
+        });
+      }}
+      onSearchResultHighlightRequest={handleSearchResultHighlightRequest}
+      onOpenCodeViewer={handleOpenCodeViewerIfWritable}
+    />
+  );
+
   return (
     <GitStatusRepositoryContext.Provider value={statusGitRepository}>
-      <CommandCenterDialog
-        open={isQuickPickOpen}
-        commands={quickPickCommands}
-        workspaceAbsPath={workspaceAbsPath}
-        workspaceIdentity={workspaceIdentity}
-        activeTaskId={activeTaskId}
-        activeTaskChangeSummary={activeTaskChangeSummary}
-        workspaceTabs={commandCenterWorkspaceTabs}
-        onOpenChange={setIsQuickPickOpen}
-        onSelectTask={handleSelectTask}
-        onSearchResultHighlightRequest={handleSearchResultHighlightRequest}
-        onOpenCodeViewer={handleOpenCodeViewerIfWritable}
-      />
+      {!webRemoteControlWorkspaceSwitcher && renderCommandCenter()}
       {/* Bugfix: 反馈是应用级能力，必须固定走本机 base host；SSH session 连接中或断开时，
           workspace-scoped services 会切成断连代理，不能让反馈提交跟随远程 session 失效。 */}
       <FeedbackHost feedbackService={baseFeedbackService} platform={platform} />
@@ -1302,6 +1336,7 @@ export function App({
           onStartDraft={handleStartExtensionDraft}
         >
           <WorkspaceShellLayout
+            renderCommandCenter={isQuickPickOpen ? renderCommandCenter : undefined}
             services={services}
             workspaceReadOnlyReason={workspaceReadOnlyReason}
             workspaceMainView={workspaceMainView}

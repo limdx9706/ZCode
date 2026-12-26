@@ -62,10 +62,7 @@ import {
 } from "@/lib/workspaceEditorSelection.js";
 import { useWorkspaceFileTreeData } from "@/workspace-file-tree/useWorkspaceFileTreeData.js";
 import { useWorkspaceFileTreeStickyFolders } from "@/workspace-file-tree/useWorkspaceFileTreeStickyFolders.js";
-import {
-  useWorkspaceFileSearchIndex,
-  useWorkspaceFileSearchResults,
-} from "@/workspace-file-tree/useWorkspaceFileSearchIndex.js";
+import { useWorkspaceFileSearch } from "@/workspace-file-search/useWorkspaceFileSearch.js";
 import {
   WORKSPACE_FILE_TREE_MASK_OFFSET_PROPERTY,
   WorkspaceFileTreeList,
@@ -150,23 +147,16 @@ export function WorkspaceFileTree({
   const canOpenInFileManager =
     Boolean(wslFileManagerEditor) || (canOpenLocalFileManager && !isRemoteWorkspaceFileTree);
   const hasFileSearchQuery = fileSearchQuery.trim().length > 0;
-  const searchIndex = useWorkspaceFileSearchIndex({
+  const {
+    entries: searchEntries,
+    error: searchIndexError,
+    loading: searchIndexLoading,
+    refresh: refreshSearchIndex,
+  } = useWorkspaceFileSearch({
     workspacePath,
     workspaceIdentity,
     workspaceRemoteSessionId,
-    enabled: hasFileSearchQuery,
-  });
-  const {
-    entries: searchIndexEntries,
-    error: searchIndexError,
-    loaded: searchIndexLoaded,
-    loading: searchIndexLoading,
-    refresh: refreshSearchIndex,
-  } = searchIndex;
-  const searchEntries = useWorkspaceFileSearchResults({
-    entries: searchIndexEntries,
     query: fileSearchQuery,
-    workspacePath,
   });
   const searchRows = useMemo(
     () => createWorkspaceFileTreeRowsFromSearchEntries(searchEntries),
@@ -775,9 +765,7 @@ export function WorkspaceFileTree({
           />
           <WorkspaceFileTreeList
             rootError={hasFileSearchQuery ? searchIndexError : blockingRootError}
-            showInitialLoading={
-              showInitialLoading || (hasFileSearchQuery && searchIndexLoading && !searchIndexLoaded)
-            }
+            showInitialLoading={showInitialLoading || searchIndexLoading}
             rows={visibleRows}
             virtualItems={virtualItems}
             listRef={handleListRef}
