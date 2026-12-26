@@ -9,7 +9,7 @@ import {
 } from "@zcode/shared";
 import type { BroadcastMessage, IBroadcastService, ISettingService } from "@zcode/services";
 import { readNavigatorLanguage, readSafeLocalStorage, writeSafeLocalStorage } from "@/lib/browserEnvironment.js";
-import { LOCALE_MESSAGES as MESSAGES } from "./localeMessages.js";
+import { useLocaleMessages } from "./localeMessages.js";
 import { IntlContext, type IntlContextValue, type IntlInstance } from "./IntlContext.js";
 export { useZCodeIntl, type IntlInstance } from "./IntlContext.js";
 
@@ -88,9 +88,7 @@ export function shouldApplyLocaleBroadcastMessage(
   return true;
 }
 
-function createIntl(locale: Locale): IntlInstance {
-  // noUncheckedIndexedAccess：用 ?? 回退到默认语言的翻译
-  const messages = MESSAGES[locale] ?? MESSAGES[DEFAULT_LOCALE]!;
+function createIntl(messages: Record<string, string>): IntlInstance {
   return {
     formatMessage({ id }, values) {
       let msg = messages[id] ?? id;
@@ -366,7 +364,8 @@ export function ZCodeIntlProvider({
     [setLocalePreference],
   );
 
-  const intl = useMemo(() => createIntl(locale), [locale]);
+  const messages = useLocaleMessages(locale);
+  const intl = useMemo(() => createIntl(messages), [messages]);
 
   const value = useMemo<IntlContextValue>(
     () => ({ intl, locale, localePreference, localeResolved, setLocale, setLocalePreference }),
